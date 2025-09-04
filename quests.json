@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Goblin Cave",
+    "location": "town",
+    "tags": ["combat", "easy"],
+    "durationSeconds": 10,
+    "rewardGold": 1
+  },
+  {
+    "name": "Forest Patrol",
+    "location": "forest",
+    "tags": ["combat", "medium"],
+    "durationSeconds": 15,
+    "rewardGold": 2
+  },
+  {
+    "name": "Collect Herbs",
+    "location": "town",
+    "tags": ["gathering", "easy"],
+    "durationSeconds": 8,
+    "rewardGold": 1
+  }
+]

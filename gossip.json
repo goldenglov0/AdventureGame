@@ -1,0 +1,20 @@
+[
+  {
+    "text": "The blacksmith's son ran off with a merchant's daughter!",
+    "tags": ["scandal"],
+    "location": "town",
+    "rarity": "common"
+  },
+  {
+    "text": "I heard the mayor is hiding treasure in the tavern.",
+    "tags": ["rumor"],
+    "location": "town",
+    "rarity": "rare"
+  },
+  {
+    "text": "Strange noises come from the forest at night.",
+    "tags": ["danger"],
+    "location": "forest",
+    "rarity": "uncommon"
+  }
+]

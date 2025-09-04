@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Text Adventure Prototype</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 20px auto; }
+    #game button { margin: 5px; padding: 10px 15px; }
+
+    /* Progress bar container */
+#progress-container {
+  width: 100%;
+  background-color: #ddd;
+  border: 1px solid #aaa;
+  border-radius: 5px;
+  margin: 10px 0;
+  height: 25px;
+}
+
+/* Progress fill */
+#progress-bar {
+  height: 100%;
+  width: 0%;
+  background-color: #4caf50;
+  border-radius: 5px;
+  text-align: center;
+  color: white;
+  line-height: 25px;
+  font-weight: bold;
+}
+
+  </style>
+</head>
+<body>
+  <h1>Adventure Game</h1>
+  <div id="game"></div>
+
+  <script>
+    // ---------------------------
+    // Global Variables
+    // ---------------------------
+    const gameDiv = document.getElementById('game');
+    let hero = {}; // Stores hero info: name, race, class, gold
+    const gossipLines = [
+      "The blacksmith's son ran off with a merchant's daughter!",
+      "I heard the mayor is hiding treasure in the tavern.",
+      "Strange noises come from the forest at night."
+    ];
+
+    // ---------------------------
+    // Fetch gossip from JSON file
+    // Returns a Promise that resolves to an array of gossip objects
+    // ---------------------------
+    async function fetchGossip() {
+  try {
+    const response = await fetch('gossip.json'); // make sure the path is correct
+    if (!response.ok) throw new Error('Could not load gossip file');
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("Error fetching gossip:", error);
+    return []; // return empty array if fetch fails
+  }
+}
+
+    // ---------------------------
+    // START GAME: Ask for hero name
+    // ---------------------------
+    function startGame() {
+      gameDiv.innerHTML = `
+        <p>Enter your hero's name:</p>
+        <input id="nameInput" />
+        <button onclick="chooseRace()">Next</button>
+      `;
+    }
+
+    // ---------------------------
+    // HERO CREATION: Choose Race
+    // ---------------------------
+    function chooseRace() {
+      const name = document.getElementById('nameInput').value;
+      if(!name) return alert("Please enter a name.");
+      hero.name = name;
+      gameDiv.innerHTML = `
+        <p>Choose a race:</p>
+        <button onclick="setRace('Human')">Human</button>
+        <button onclick="setRace('Dwarf')">Dwarf</button>
+      `;
+    }
+
+    // ---------------------------
+    // HERO CREATION: Set Race and move to class selection
+    // ---------------------------
+    function setRace(race) {
+      hero.race = race;
+      gameDiv.innerHTML = `
+        <p>Choose a class:</p>
+        <button onclick="setClass('Farmer')">Farmer</button>
+        <button onclick="setClass('Fighter')">Fighter</button>
+      `;
+    }
+
+    // ---------------------------
+    // HERO CREATION: Set Class and enter town
+    // ---------------------------
+    function setClass(cls) {
+      hero.class = cls;
+      hero.gold = 0;
+      enterTown();
+    }
+
+    // ---------------------------
+    // TOWN SCREEN: Main hub of the game
+    // ---------------------------
+    function enterTown() {
+      gameDiv.innerHTML = `
+        <p>Welcome to the town, ${hero.name} the ${hero.race} ${hero.class}!</p>
+        <button onclick="gossip()">Gossip</button>
+        <button onclick="questMenu()">Quest</button>
+        <p>Gold: ${hero.gold}</p>
+      `;
+    }
+
+    // ---------------------------
+    // GOSSIP FUNCTION: Show random town gossip
+    // Show random gossip from the JSON table
+    // ---------------------------
+    async function gossip() {
+  const data = await fetchGossip();
+  
+  if(data.length === 0) return alert("No gossip available.");
+
+  // Filter for current location if needed
+  const townGossip = data.filter(g => g.location === 'town');
+
+  // Pick a random line
+  const line = townGossip[Math.floor(Math.random() * townGossip.length)];
+
+  alert("Town Gossip: " + line.text);
+    
+    }
+
+  // ---------------------------
+  // QUEST MENU: dynamically load quests from quests.json
+  // ---------------------------
+    function questMenu() {
+      gameDiv.innerHTML = `
+        <p>Choose a quest:</p>
+        <button onclick="startQuest('Goblin Cave', 1, 1)">Goblin Cave (1 min, reward 1 gold)</button>
+        <button onclick="enterTown()">Back</button>
+      `;
+    }
+    // ---------------------------
+    // QUEST MENU: dynamically load quests from quests.json
+    // ---------------------------
+    async function questMenu() {
+      const quests = await fetchQuests(); // fetch quests from JSON
+      // Filter quests for the current town (example: 'town')
+      const availableQuests = quests.filter(q => q.location === 'town');
+
+      if (availableQuests.length === 0) {
+        alert("No quests available here.");
+        enterTown();
+        return;
+      }
+
+      // Build HTML with buttons for each available quest
+      let html = "<p>Choose a quest:</p>";
+      availableQuests.forEach(q => {
+        html += `<button onclick="startQuestFromData('${q.name}')">
+                  ${q.name} (${q.durationSeconds}s, reward ${q.rewardGold} gold)
+                </button><br>`;
+      });
+      html += `<button onclick="enterTown()">Back</button>`;
+
+      gameDiv.innerHTML = html;
+    }
+
+    // ---------------------------
+    // START QUEST: use progress bar and reward player
+    // ---------------------------
+    async function startQuestFromData(questName) {
+      const quests = await fetchQuests();
+      const quest = quests.find(q => q.name === questName);
+      if(!quest) return alert("Quest not found");
+
+      gameDiv.innerHTML = `<p>Traveling to ${quest.name}...</p>`;
+
+      // Start the progress bar using quest.durationSeconds
+      startProgressBar(quest.durationSeconds, () => {
+        hero.gold += quest.rewardGold;
+        alert(`Quest Complete! You earned ${quest.rewardGold} gold.`);
+        enterTown();
+      });
+    }
+
+    // ---------------------------
+    // PROGRESS BAR: reusable for any timed action
+    // ---------------------------
+    function startProgressBar(seconds, callback) {
+      gameDiv.innerHTML += `
+        <div id="progress-container">
+          <div id="progress-bar">0%</div>
+        </div>
+      `;
+      const progressBar = document.getElementById('progress-bar');
+      const intervalTime = 100; // update every 0.1 sec
+      let elapsed = 0;
+      const totalMs = seconds * 1000;
+
+      const interval = setInterval(() => {
+        elapsed += intervalTime;
+        let percent = Math.min((elapsed / totalMs) * 100, 100);
+        progressBar.style.width = percent + "%";
+        progressBar.innerText = Math.floor(percent) + "%";
+
+        if (elapsed >= totalMs) {
+          clearInterval(interval);
+          if(callback) callback();
+        }
+      }, intervalTime);
+    }
+
+    // ---------------------------
+    // Fetch quests from JSON
+    // ---------------------------
+    async function fetchQuests() {
+      try {
+        const response = await fetch('quests.json');
+        if (!response.ok) throw new Error('Could not load quests');
+        const data = await response.json();
+        return data;
+      } catch (error) {
+        console.error("Error fetching quests:", error);
+        return [];
+      }
+    }
+
+    // ---------------------------
+    // Initialize game
+    // ---------------------------
+    startGame();
+  </script>
+</body>
+</html>
